@@ -5,7 +5,7 @@ import {authenticate,requireTenant,allowRoles} from "../middleware/auth.js";
 const router=Router(),WRITERS=["ADMIN","SALES_MANAGER"],READERS=["ADMIN","SALES_MANAGER","SALES_REPRESENTATIVE","MARKETING_MANAGER"];
 const SORT=new Set(["name","industry","location","employeeCount","annualRevenue","intentScore","createdAt","updatedAt"]),SIZES=["STARTUP","SMALL","MEDIUM","LARGE","ENTERPRISE"],STATUSES=["ACTIVE","INACTIVE"];
 const fail=(res,status,code,message)=>res.status(status).json({success:false,error:{code,message}});
-function escapeRegex(value){return value.split("").map(char=>".*+?^${}()|[]\\\\ ".includes(char)?(char===" "?" ": "\\\\"+char):char).join("");}
+function escapeRegex(value){const special=".*+?^${}()|[]"+String.fromCharCode(92);return value.split("").map(char=>special.includes(char)?String.fromCharCode(92)+char:char).join("");}
 function websiteHost(v){if(v==null||v==="")return null;try{const candidate=v.startsWith("http://")||v.startsWith("https://")?v:"https://"+v;const u=new URL(candidate);if(!["http:","https:"].includes(u.protocol)||!u.hostname.includes("."))return undefined;return u.hostname.toLowerCase().startsWith("www.")?u.hostname.toLowerCase().slice(4):u.hostname.toLowerCase();}catch{return undefined;}}
 function parse(body,partial=false){
  const allowed=["name","website","industry","location","employeeCount","annualRevenue","companySize","status"],input=body||{};
