@@ -20,7 +20,7 @@ export async function requireTenant(req, res, next) {
   try {
     const organizationId = req.get("x-organization-id");
     if (!organizationId) return res.status(400).json({ success: false, error: { code: "ORGANIZATION_REQUIRED", message: "Select an organization using X-Organization-Id." } });
-    if (!/^[a-f\\d]{24}$/i.test(organizationId)) return res.status(400).json({ success: false, error: { code: "INVALID_ORGANIZATION_ID", message: "Organization identifier is invalid." } });
+    if (!/^[a-f\d]{24}$/i.test(organizationId)) return res.status(400).json({ success: false, error: { code: "INVALID_ORGANIZATION_ID", message: "Organization identifier is invalid." } });
     const membership = await Membership.findOne({ organizationId, userId: req.user._id, status: "ACTIVE" }).populate("organizationId");
     if (!membership || membership.organizationId?.status !== "ACTIVE") return res.status(403).json({ success: false, error: { code: "ORGANIZATION_ACCESS_DENIED", message: "You do not have an active membership in this organization." } });
     req.tenant = { organizationId: membership.organizationId._id, membershipId: membership._id, role: membership.role };
