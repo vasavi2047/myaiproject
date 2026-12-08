@@ -56,3 +56,8 @@ Business modules (companies, contacts, leads, campaigns, tasks, analytics) remai
 - `npm run build`
 
 Never commit `.env`, credentials, database URIs containing passwords, or production secrets.
+
+
+### Authentication cookie security
+
+The refresh token is stored only in an HttpOnly cookie scoped to `/api/auth`; it is never returned in JSON. Configure `CLIENT_ORIGIN` with the exact browser application origins. The refresh and logout endpoints reject browser requests whose `Origin` is not in that allowlist. Requests without an `Origin` header remain supported for non-browser API clients, which should use their normal authenticated API flow. Keep `REFRESH_COOKIE_SAME_SITE=lax` unless a cross-site deployment has a reviewed need for `none`; `none` is accepted only in production, where cookies are Secure. Cross-site deployments must also configure HTTPS and a deliberate CSRF strategy before release.

@@ -7,6 +7,7 @@ import Organization from "../models/Organization.js";
 import Membership from "../models/OrganizationMembership.js";
 import RefreshSession from "../models/RefreshSession.js";
 import { authenticate } from "../middleware/auth.js";
+import { requireTrustedOrigin } from "../middleware/trusted-origin.js";
 import { env } from "../config/env.js";
 import { randomToken, sha256, signAccessToken, refreshCookieOptions } from "../utils/security.js";
 const router = Router();
@@ -21,7 +22,7 @@ async function issueSession(userId, res, session) {
   setRefreshCookie(res, raw);
   return signAccessToken(userId);
 }
-router.post("/register-organization", authLimit, async (req, res, next) => {
+router.post("/register-organization", authLimit, requireTrustedOrigin, async (req, res, next) => {
   let session;
   try {
     const { organizationName, name, email, password } = req.body || {};
@@ -43,7 +44,7 @@ router.post("/register-organization", authLimit, async (req, res, next) => {
   } catch (error) { clearRefreshCookie(res); return next(error); }
   finally { if (session) await session.endSession(); }
 });
-router.post("/login", authLimit, async (req, res, next) => {
+router.post("/login", authLimit, requireTrustedOrigin, async (req, res, next) => {
   try {
     const user = await User.findOne({ emailNormalized: normalizeEmail(req.body?.email) }).select("+passwordHash");
     if (!user || user.status !== "ACTIVE" || !(await bcrypt.compare(String(req.body?.password || ""), user.passwordHash))) return res.status(401).json({ success: false, error: { code: "INVALID_CREDENTIALS", message: "Email or password is incorrect." } });
@@ -53,7 +54,7 @@ router.post("/login", authLimit, async (req, res, next) => {
     return res.json({ success: true, data: { user: user.toSafeJSON(), accessToken, organizations: memberships.filter(m => m.organizationId?.status === "ACTIVE").map(safeMembership) } });
   } catch (error) { return next(error); }
 });
-router.post("/refresh", authLimit, async (req, res, next) => {
+router.post("/refresh", authLimit, requireTrustedOrigin, async (req, res, next) => {
   const session = await mongoose.startSession();
   let reusedFamilyId = null;
   try {
@@ -81,7 +82,7 @@ router.post("/refresh", authLimit, async (req, res, next) => {
   } catch (error) { clearRefreshCookie(res); return next(error); }
   finally { await session.endSession(); }
 });
-router.post("/logout", async (req, res, next) => {
+router.post("/logout", requireTrustedOrigin, async (req, res, next) => {
   try { const raw = req.cookies?.[env.refreshCookieName]; if (raw) await RefreshSession.updateOne({ tokenHash: sha256(raw), revokedAt: null }, { $set: { revokedAt: new Date() } }); clearRefreshCookie(res); return res.json({ success: true, data: { message: "Signed out." } }); } catch (e) { return next(e); }
 });
 router.post("/logout-all", authenticate, async (req, res, next) => {
