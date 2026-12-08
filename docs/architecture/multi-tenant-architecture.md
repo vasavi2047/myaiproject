@@ -42,16 +42,17 @@
 Within a MongoDB transaction:
 1. Normalize and validate the email.
 2. Check for an existing user identity.
-3. Create the Organization.
-4. Create or reuse the User identity according to the duplicate-email policy.
-5. Create an active OrganizationMembership with role `ADMIN`.
-6. Create a refresh session and issue access/refresh credentials.
-7. Commit all writes together; on failure, roll back the transaction.
+3. If the normalized email already exists, stop and return a safe conflict response; the existing user must authenticate and use the separate create-organization endpoint.
+4. Create the Organization.
+5. Create the new User identity.
+6. Create an active OrganizationMembership with role `ADMIN`.
+7. Create a refresh session and issue access/refresh credentials.
+8. Commit all writes together; on failure, roll back all writes.
 
 **Open technical constraint:** MongoDB transactions require a replica set or sharded cluster. Local development must use a replica-set-enabled MongoDB instance or a supported Atlas deployment. Do not silently fall back to partially atomic writes.
 
-### Existing email during organization signup
-A user with an existing account should authenticate first, then use an explicit “Create organization” flow. Do not create a second User for the same normalized email. The create-organization flow creates a new Organization and an Admin membership for the authenticated identity.
+### Existing email
+A user with an existing account should authenticate first, then use the explicit `POST /api/organizations` flow. Do not create a second User for the same normalized email. That flow creates a new Organization and an Admin membership for the authenticated identity in one transaction.
 
 ## 5. Multi-organization membership and active organization
 
