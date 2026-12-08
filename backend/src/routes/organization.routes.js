@@ -38,7 +38,7 @@ router.post("/:organizationId/invitations", requireTenant, allowRoles("ADMIN"), 
     if (String(req.params.organizationId) !== String(req.tenant.organizationId)) return res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Organization not found." } });
     const emailNormalized = String(req.body?.email || "").trim().toLowerCase();
     const role = req.body?.role;
-    if (!/^\\S+@\\S+\\.\\S+$/.test(emailNormalized) || !["SALES_MANAGER", "SALES_REPRESENTATIVE", "MARKETING_MANAGER"].includes(role)) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Valid email and non-Admin role are required." } });
+    if (!/^\S+@\S+\.\S+$/.test(emailNormalized) || !["SALES_MANAGER", "SALES_REPRESENTATIVE", "MARKETING_MANAGER"].includes(role)) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Valid email and non-Admin role are required." } });
     const token = randomToken();
     const invitation = await Invitation.create({ organizationId: req.tenant.organizationId, emailNormalized, role, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 72 * 3600000), invitedByMembershipId: req.tenant.membershipId });
     res.status(201).json({ success: true, data: { invitationId: invitation._id, expiresAt: invitation.expiresAt, invitationToken: token, delivery: "One-time token shown only to the authorized Admin; deliver it securely to the invitee." } });
