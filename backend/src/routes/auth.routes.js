@@ -22,11 +22,12 @@ async function issueSession(userId, res, session) {
   return signAccessToken(userId);
 }
 router.post("/register-organization", authLimit, async (req, res, next) => {
-  const session = await mongoose.startSession();
+  let session;
   try {
     const { organizationName, name, email, password } = req.body || {};
     if (!organizationName?.trim() || !name?.trim() || !/^\S+@\S+\.\S+$/.test(normalizeEmail(email)) || typeof password !== "string" || password.length < 10 || password.length > 72) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Provide organization name, name, valid email and a 10–72 character password." } });
     if (Object.hasOwn(req.body, "role") || Object.hasOwn(req.body, "organizationId")) return res.status(400).json({ success: false, error: { code: "PRIVILEGED_FIELDS_NOT_ALLOWED", message: "Role and organizationId cannot be set during public registration." } });
+    session = await mongoose.startSession();
     let data;
     await session.withTransaction(async () => {
       const emailNormalized = normalizeEmail(email);
@@ -40,7 +41,7 @@ router.post("/register-organization", authLimit, async (req, res, next) => {
     });
     return res.status(201).json({ success: true, data });
   } catch (error) { clearRefreshCookie(res); return next(error); }
-  finally { await session.endSession(); }
+  finally { if (session) await session.endSession(); }
 });
 router.post("/login", authLimit, async (req, res, next) => {
   try {
