@@ -22,7 +22,7 @@ async function issueSession(userId, res, session) {
   setRefreshCookie(res, raw);
   return signAccessToken(userId);
 }
-router.post("/register-organization", authLimit, async (req, res, next) => {
+router.post("/register-organization", authLimit, requireTrustedOrigin, async (req, res, next) => {
   let session;
   try {
     const { organizationName, name, email, password } = req.body || {};
@@ -44,7 +44,7 @@ router.post("/register-organization", authLimit, async (req, res, next) => {
   } catch (error) { clearRefreshCookie(res); return next(error); }
   finally { if (session) await session.endSession(); }
 });
-router.post("/login", authLimit, async (req, res, next) => {
+router.post("/login", authLimit, requireTrustedOrigin, async (req, res, next) => {
   try {
     const user = await User.findOne({ emailNormalized: normalizeEmail(req.body?.email) }).select("+passwordHash");
     if (!user || user.status !== "ACTIVE" || !(await bcrypt.compare(String(req.body?.password || ""), user.passwordHash))) return res.status(401).json({ success: false, error: { code: "INVALID_CREDENTIALS", message: "Email or password is incorrect." } });
