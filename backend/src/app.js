@@ -7,6 +7,7 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import organizationRoutes from "./routes/organization.routes.js";
 import tenantRoutes from "./routes/tenant.routes.js";
+import companyRoutes from "./routes/company.routes.js";
 import { notFoundHandler, errorHandler } from "./middleware/error-handler.js";
 export function createApp({ clientOrigins = ["http://localhost:5173"] } = {}) {
   const app = express();
@@ -21,7 +22,8 @@ export function createApp({ clientOrigins = ["http://localhost:5173"] } = {}) {
   app.use("/api/auth", authRoutes);
   app.use("/api/organizations", organizationRoutes);
   app.use("/api/v1/tenant", tenantRoutes);
-  app.use("/api/v1", (req, res) => res.status(501).json({ success: false, error: { code: "NOT_IMPLEMENTED", message: "Business modules will be added in subsequent milestones." } }));
+  app.use("/api/v1/companies", companyRoutes);
+  app.use("/api/v1", (req, res) => res.status(501).json({ success: false, error: { code: "NOT_IMPLEMENTED", message: "This business module is not implemented yet." } }));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
