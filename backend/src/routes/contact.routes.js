@@ -7,7 +7,7 @@ const router=Router(),WRITERS=["ADMIN","SALES_MANAGER"],READERS=["ADMIN","SALES_
 const SORT=new Set(["firstName","lastName","email","designation","status","createdAt","updatedAt"]);
 const STATUSES=["ACTIVE","INACTIVE"];
 const fail=(res,status,code,message)=>res.status(status).json({success:false,error:{code,message}});
-const escapeRegex=value=>value.split("").map(ch=>".*+?^${}()|[]"+String.fromCharCode(92)).includes(ch)?String.fromCharCode(92)+ch:ch).join("");
+function escapeRegex(value){const special=".*+?^${}()|[]"+String.fromCharCode(92);return value.split("").map(ch=>special.includes(ch)?String.fromCharCode(92)+ch:ch).join("");}
 function parse(body,partial=false){
  const allowed=["firstName","lastName","email","phone","designation","companyId","status"],input=body||{};
  if(Object.keys(input).some(k=>!allowed.includes(k)))return{error:"Only documented contact fields may be supplied; organizationId and audit fields are server-managed."};
