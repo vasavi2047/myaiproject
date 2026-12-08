@@ -18,10 +18,11 @@ router.get("/me/organizations", async (req, res, next) => {
 });
 
 router.post("/", async (req, res, next) => {
-  const session = await mongoose.startSession();
+  const name = String(req.body?.organizationName || "").trim();
+  if (!name || name.length > 120) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Organization name is required (max 120 characters)." } });
+  let session;
   try {
-    const name = String(req.body?.organizationName || "").trim();
-    if (!name || name.length > 120) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Organization name is required (max 120 characters)." } });
+    session = await mongoose.startSession();
     let result;
     await session.withTransaction(async () => {
       const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "workspace";
@@ -30,7 +31,7 @@ router.post("/", async (req, res, next) => {
       result = { organization: { id: organization._id, name: organization.name, slug: organization.slug }, membershipId: membership._id, role: membership.role };
     });
     res.status(201).json({ success: true, data: result });
-  } catch (e) { next(e); } finally { await session.endSession(); }
+  } catch (e) { next(e); } finally { if (session) await session.endSession(); }
 });
 
 router.post("/:organizationId/invitations", requireTenant, allowRoles("ADMIN"), async (req, res, next) => {
