@@ -133,6 +133,7 @@ sequenceDiagram
   participant S as Activity/Intent Service
   participant DB as MongoDB
   participant N as Notification Service
+  participant U as Authenticated User Client
   V->>F: Visit / download / enquiry
   F->>API: POST activity (eventId, sessionId)
   API->>S: Validate and record
@@ -141,7 +142,7 @@ sequenceDiagram
     S->>DB: Persist activity and score outcome
     S->>DB: Persist notification if trigger met
     S->>N: Emit domain notification
-    N-->>V: Real-time event to authorized user client
+    N-->>U: Real-time notification to authorized user client
     API-->>F: Accepted
   else Duplicate event
     API-->>F: Already processed; no score change
