@@ -72,7 +72,6 @@ test("refresh rotates token and logout revokes the replacement session", async (
   assert.ok(refresh.body.data.accessToken);
   const newCookie = refresh.headers["set-cookie"].find(cookie => cookie.startsWith("mp_refresh=")).split(";")[0];
   assert.notEqual(newCookie, oldCookie);
-  const oldToken = oldCookie.split("=")[1];
   const replay = await request(app).post("/api/auth/refresh").set("Cookie", oldCookie).send({});
   assert.equal(replay.status, 401);
   assert.equal(replay.body.error.code, "REFRESH_REUSE");
@@ -90,12 +89,12 @@ test("tenant context permits active members and denies another organization's us
   const orgOne = String(first.body.data.activeOrganizationId);
   const orgTwo = String(second.body.data.activeOrganizationId);
   const allowed = await request(app).get("/api/v1/tenant/context")
-    .set("Authorization", \`Bearer \${first.body.data.accessToken}\`)
+    .set("Authorization", `Bearer ${first.body.data.accessToken}`)
     .set("X-Organization-Id", orgOne);
   assert.equal(allowed.status, 200);
   assert.equal(String(allowed.body.data.organizationId), orgOne);
   const denied = await request(app).get("/api/v1/tenant/context")
-    .set("Authorization", \`Bearer \${first.body.data.accessToken}\`)
+    .set("Authorization", `Bearer ${first.body.data.accessToken}`)
     .set("X-Organization-Id", orgTwo);
   assert.equal(denied.status, 403);
   assert.equal(denied.body.error.code, "ORGANIZATION_ACCESS_DENIED");
@@ -109,13 +108,13 @@ test("invitation acceptance adds the authenticated invitee with the invited orga
   assert.equal(admin.status, 201);
   assert.equal(invitee.status, 201);
   const organizationId = String(admin.body.data.activeOrganizationId);
-  const invite = await request(app).post(\`/api/organizations/\${organizationId}/invitations\`)
-    .set("Authorization", \`Bearer \${admin.body.data.accessToken}\`)
+  const invite = await request(app).post(`/api/organizations/${organizationId}/invitations`)
+    .set("Authorization", `Bearer ${admin.body.data.accessToken}`)
     .set("X-Organization-Id", organizationId)
     .send({ email: "invitee@example.test", role: "SALES_REPRESENTATIVE" });
   assert.equal(invite.status, 201);
   const accepted = await request(app).post("/api/organizations/invitations/accept")
-    .set("Authorization", \`Bearer \${invitee.body.data.accessToken}\`)
+    .set("Authorization", `Bearer ${invitee.body.data.accessToken}`)
     .send({ token: invite.body.data.invitationToken, userId: "507f1f77bcf86cd799439011" });
   assert.equal(accepted.status, 200);
   const membership = await Membership.findOne({ organizationId, userId: invitee.body.data.user.id });
